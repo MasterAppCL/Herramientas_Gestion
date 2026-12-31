@@ -1,0 +1,4 @@
+<svg viewBox="0 0 360 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<rect width="360" height="240" fill="#ffe3d6"/><rect x="110" y="36" width="140" height="176" rx="8" fill="#fff"/><rect x="110" y="36" width="140" height="34" rx="8" fill="#c8102e"/>
+<g fill="#e9c9ba"><rect x="128" y="90" width="104" height="12" rx="3"/><rect x="128" y="114" width="104" height="12" rx="3"/><rect x="128" y="138" width="70" height="12" rx="3"/></g>
+<g class="repone"><circle cx="222" cy="176" r="22" fill="#1e8e4e"/><path d="M211 176l8 9 14-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>

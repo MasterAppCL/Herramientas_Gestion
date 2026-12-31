@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisión de quiebres</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root { --navy: #1B3A5C; --line: #d5dde7; --zebra: #f2f5f9; --muted: #5b6b7d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2733; background: #fff; }
+  header { background: var(--navy); color: #fff; padding: 16px 24px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  #btnLimpiar { flex: none; padding: 9px 16px; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; background: rgba(255,255,255,.14); color: #fff; font-size: 14px; cursor: pointer; }
+  #btnLimpiar:hover { background: rgba(255,255,255,.26); }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+  main { padding: 20px 24px; }
+  #drop { border: 2px dashed var(--navy); border-radius: 10px; padding: 28px; text-align: center; background: #f7f9fc; cursor: pointer; transition: background .15s; }
+  #drop.over { background: #e4ecf6; }
+  #drop strong { color: var(--navy); }
+  #drop small { display: block; color: var(--muted); margin-top: 6px; }
+  #fileInput { display: none; }
+  .status { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 18px; }
+  .status.err { color: #a32020; }
+  .toolbar { display: none; gap: 12px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+  .toolbar.show { display: flex; }
+  .toolbar input[type=search], .toolbar select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+  .toolbar input[type=search] { min-width: 240px; }
+  .toolbar button { padding: 8px 14px; border: 0; border-radius: 6px; background: var(--navy); color: #fff; font-size: 14px; cursor: pointer; }
+  .toolbar button.alt { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+  .counts { font-size: 14px; color: var(--muted); margin-left: auto; }
+  .counts b { color: var(--navy); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { background: var(--navy); color: #fff; text-align: left; padding: 8px; position: sticky; top: 0; z-index: 1; }
+  tbody td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tbody tr:nth-child(even) { background: var(--zebra); }
+  tbody tr.done td { opacity: .55; }
+  tbody tr.secc td { background: #dbe5f1; color: var(--navy); font-weight: 700; font-size: 14px; padding: 8px; }
+  tr.secc span { font-weight: 400; margin-left: 8px; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.center, th.center { text-align: center; }
+  input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; }
+  textarea.obs { width: 100%; min-width: 200px; min-height: 30px; border: 1px solid var(--line); border-radius: 4px; padding: 4px; font: inherit; resize: vertical; }
+  .sec-title { margin: 22px 0 8px; font-size: 15px; color: var(--navy); font-weight: 600; }
+  .print-head { display: none; }
+  #analisis { display: none; margin-top: 18px; }
+  #analisis.show { display: block; }
+  .kpis { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 150px; background: #f7f9fc; }
+  .kpi .v { font-size: 22px; font-weight: 700; color: var(--navy); }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  .mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .mini th { text-align: left; background: #e4ecf6; color: var(--navy); padding: 6px 8px; }
+  .mini td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  .mini td.num, .mini th.num { text-align: right; }
+  .bar { height: 8px; background: var(--navy); border-radius: 4px; opacity: .75; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    header, #drop, .toolbar, .status, .no-print { display: none !important; }
+    main { padding: 0; }
+    .print-head { display: block; margin-bottom: 8px; font-size: 12px; }
+    .print-head h2 { margin: 0 0 4px; font-size: 15px; color: var(--navy); }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+    tr.secc { break-after: avoid; }
+    tbody tr.secc td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    thead th { position: static; }
+    tbody tr:nth-child(even) { background: var(--zebra) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    textarea.obs { border: none; border-bottom: 1px solid #999; border-radius: 0; min-height: 26px; }
+    tbody tr { height: 26px; }
+    input[type=checkbox] { width: 14px; height: 14px; }
+    .cb-print { display: inline-block; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+  <h1>Revisión de quiebres<span id="localTitulo"></span></h1>
+  <p>Extrae el informe de IOSA del día anterior (Detalle_Quiebres, .xlsx) y arrástralo aquí. Se muestran solo: stock en bodega, stock fantasma y stock negativo.</p>
+  </div>
+  <button id="btnLimpiar" type="button">Limpiar</button>
+</header>
+
+<main>
+  <div id="drop" class="no-print">
+    <strong>Arrastra aquí el informe de IOSA del día anterior</strong> o haz clic para elegirlo
+    <small>Formato .xlsx con hoja "Export"</small>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+  </div>
+  <div id="status" class="status no-print"></div>
+
+  <div id="toolbar" class="toolbar no-print">
+    <input type="search" id="search" placeholder="Buscar producto, código SAP, marca...">
+    <select id="motivoFilter">
+      <option value="">Todos los motivos</option>
+      <option>STOCK EN BODEGA</option>
+      <option>STOCK FANTASMA</option>
+      <option>STOCK NEGATIVO</option>
+    </select>
+    <select id="seccionFilter" aria-label="Sección">
+      <option value="">Todas las secciones</option>
+    </select>
+    <select id="canastaFilter">
+      <option value="">Todas las canastas</option>
+      <option>A</option><option>B</option><option>C</option>
+    </select>
+    <span class="counts" id="counts"></span>
+    <button class="alt" id="btnCsv">Exportar revisión (CSV)</button>
+    <button id="btnPrintBodega">Imprimir STK bodega</button>
+    <button id="btnPrintFantasma">Imprimir STK fantasma</button>
+    <button id="btnPrintNegativo">Imprimir negativos</button>
+  </div>
+
+  <div class="print-head">
+    <h2>Revisión de quiebres<span id="localPrint"></span> <span id="printMotivo"></span></h2>
+    <div>Fecha: ____ / ____ / ________ &nbsp;&nbsp; Revisado por: ______________________________ &nbsp;&nbsp; Página</div>
+  </div>
+
+  <section id="analisis" class="no-print"></section>
+
+  <table id="tabla" style="display:none">
+    <thead>
+      <tr>
+        <th class="num">N°</th>
+        <th class="center">✓</th>
+        <th class="center">Canasta</th>
+        <th>Producto</th>
+        <th>Código SAP</th>
+        <th>Motivo</th>
+        <th class="num">Stock (Q)</th>
+        <th class="num">Venta prom. 7d (Q)</th>
+        <th>Observaciones</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</main>
+
+<script>
+const MOTIVOS = ['STOCK EN BODEGA', 'STOCK FANTASMA', 'STOCK NEGATIVO'];
+const CANASTA_ORDER = { A: 0, B: 1, C: 2 };
+let items = [];      // {sku, producto, canasta, motivo, stock, venta, checked, obs, marca}
+const state = { search: '', motivo: '', canasta: '', seccion: '' };
+
+const $ = id => document.getElementById(id);
+const drop = $('drop'), fileInput = $('fileInput'), statusEl = $('status');
+
+drop.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => e.target.files[0] && procesar(e.target.files[0]));
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) procesar(f); });
+
+$('search').addEventListener('input', e => { state.search = e.target.value.toLowerCase(); render(); });
+$('motivoFilter').addEventListener('change', e => { state.motivo = e.target.value; render(); });
+$('seccionFilter').addEventListener('change', e => { state.seccion = e.target.value; render(); });
+$('canastaFilter').addEventListener('change', e => { state.canasta = e.target.value; render(); });
+function imprimirMotivo(motivo, etiqueta) {
+  if (!items.length) return;
+  const prev = state.motivo;
+  state.motivo = motivo;
+  $('motivoFilter').value = motivo;
+  $('printMotivo').textContent = '· ' + etiqueta;
+  render();
+  window.print();
+  state.motivo = prev;
+  $('motivoFilter').value = prev;
+  $('printMotivo').textContent = '';
+  render();
+}
+$('btnPrintBodega').addEventListener('click', () => imprimirMotivo('STOCK EN BODEGA', 'STK bodega'));
+$('btnPrintFantasma').addEventListener('click', () => imprimirMotivo('STOCK FANTASMA', 'STK fantasma'));
+$('btnPrintNegativo').addEventListener('click', () => imprimirMotivo('STOCK NEGATIVO', 'Negativos'));
+$('btnCsv').addEventListener('click', exportarCsv);
+$('btnLimpiar').addEventListener('click', limpiar);
+
+function limpiar() {
+  const conTrabajo = items.some(x => x.checked || x.obs.trim());
+  if (conTrabajo && !confirm('Se borrarán las marcas y observaciones de este informe. ¿Limpiar de todos modos?')) return;
+  items = [];
+  Object.assign(state, { search: '', motivo: '', canasta: '', seccion: '' });
+  ['search', 'motivoFilter', 'canastaFilter', 'seccionFilter', 'fileInput'].forEach(id => $(id).value = '');
+  $('tbody').innerHTML = $('analisis').innerHTML = $('counts').innerHTML = '';
+  $('analisis').classList.remove('show');
+  $('toolbar').classList.remove('show');
+  $('tabla').style.display = 'none';
+  llenarSecciones();
+  mostrarLocal('');
+  setStatus('');
+}
+
+function setStatus(msg, err = false) {
+  statusEl.textContent = msg;
+  statusEl.classList.toggle('err', err);
+}
+
+// El local sale del informe: de una columna de local o de un texto como "Local es N537 ...".
+const COL_LOCAL = /^((cod|codigo|id|nombre|nom|desc|descripcion|nro|numero)\.? )?(del? )?(local|tienda|sucursal|centro)( (id|cod|codigo|nombre|desc|descripcion))?$/;
+const sinTilde = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[_\s]+/g, ' ').trim();
+
+function buscarLocal(wb, rows) {
+  const cols = Object.keys(rows[0] || {}).filter(c => COL_LOCAL.test(sinTilde(c)));
+  const locales = new Set();
+  rows.forEach(r => {
+    if (r['Item SKU'] == null) return;
+    const v = cols.map(c => String(r[c] ?? '').trim()).filter(Boolean)
+      .filter((x, i, a) => !a.some((y, j) => j !== i && y.includes(x) && (y !== x || j < i)));
+    v.sort((a, b) => /\d/.test(b) - /\d/.test(a));   // primero el código, luego el nombre
+    if (v.length) locales.add(v.join(' '));
+  });
+  if (locales.size) return locales.size > 3 ? locales.size + ' locales' : [...locales].join(', ');
+  for (const n of wb.SheetNames) {
+    for (const fila of XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1 })) {
+      for (const c of fila) {
+        const m = typeof c === 'string' && /(?:^|\n)\s*(?:local|tienda|sucursal|centro)\s*(?:\bes\b|\bis\b|:|=)\s*([^\r\n]+)/i.exec(c);
+        if (m) return m[1].trim();
+      }
+    }
+  }
+  return '';
+}
+
+function mostrarLocal(local) {
+  $('localTitulo').textContent = local ? ' - ' + local : '';
+  $('localPrint').textContent = ' - ' + (local || 'Local: ____________________');
+}
+mostrarLocal('');
+
+function procesar(file) {
+  if (typeof XLSX === 'undefined') {
+    setStatus('No se pudo cargar la librería de lectura de Excel. Revisa la conexión a internet y recarga la página.', true);
+    return;
+  }
+  setStatus('Leyendo ' + file.name + '...');
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const sheetName = wb.SheetNames.includes('Export') ? 'Export' : wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: null });
+      const local = buscarLocal(wb, rows);
+      mostrarLocal(local);
+      const conMotivo = rows.filter(r => r['Tipo Motivo'] != null && String(r['Tipo Motivo']).trim() !== '');
+      const filtrados = conMotivo.filter(r => MOTIVOS.includes(String(r['Tipo Motivo']).trim().toUpperCase()));
+      analizar(conMotivo, filtrados, textoFiltros(rows));
+      items = filtrados.map(r => ({
+        sku: r['Item SKU'] != null ? String(Math.round(Number(r['Item SKU']))) : '',
+        producto: r['Item'] || '',
+        marca: r['Marca'] || '',
+        seccion: seccionDe(r),
+        canasta: String(r['Canasta'] || '').trim(),
+        motivo: String(r['Tipo Motivo']).trim().toUpperCase(),
+        stock: r['Stock (Q)'] != null ? Number(r['Stock (Q)']) : null,
+        venta: r['Venta Promedio (7 Días) (Q)'] != null ? Number(r['Venta Promedio (7 Días) (Q)']) : null,
+        checked: false,
+        obs: ''
+      }));
+      items.sort((a, b) => ordenSeccion(a.seccion, b.seccion) || a.motivo.localeCompare(b.motivo) ||
+        (CANASTA_ORDER[a.canasta] ?? 9) - (CANASTA_ORDER[b.canasta] ?? 9) ||
+        a.producto.localeCompare(b.producto));
+      llenarSecciones();
+      if (!items.length) {
+        setStatus('No encontré filas con stock en bodega, fantasma o negativo en este archivo.', true);
+        return;
+      }
+      setStatus('Archivo cargado: ' + items.length + ' productos. Marca lo revisado y escribe observaciones.' + (local ? '' : ' No encontré el local en el informe.'));
+      $('toolbar').classList.add('show');
+      $('tabla').style.display = '';
+      render();
+    } catch (err) {
+      setStatus('Error al leer el archivo: ' + err.message, true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// Filtros con que se descargó el informe (última fila), para saber qué parte del local cubre.
+function textoFiltros(rows) {
+  for (const r of rows) for (const v of Object.values(r)) {
+    if (typeof v === 'string' && /^\s*filtros aplicados/i.test(v))
+      return v.replace(/^\s*filtros aplicados\s*:?\s*/i, '').split(/[\r\n]+/).map(x => x.trim()).filter(Boolean).join(' · ');
+  }
+  return '';
+}
+
+const SIN_SECCION = 'SIN SECCIÓN';
+const seccionDe = r => String(r['Sección'] ?? r['Seccion'] ?? '').trim() || SIN_SECCION;
+const ordenSeccion = (a, b) => (a === SIN_SECCION) - (b === SIN_SECCION) || a.localeCompare(b, 'es');
+
+function llenarSecciones() {
+  const secs = [...new Set(items.map(x => x.seccion))].sort(ordenSeccion);
+  if (!secs.includes(state.seccion)) state.seccion = '';
+  $('seccionFilter').innerHTML = '<option value="">Todas las secciones</option>' +
+    secs.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  $('seccionFilter').value = state.seccion;
+}
+
+function analizar(todos, sel, filtros) {
+  const total = todos.length;
+  const n = sel.length;
+  const pct = x => total ? (x / total * 100).toFixed(1).replace('.', ',') + '%' : '0%';
+  const num = x => Math.round(x).toLocaleString('es-CL');
+  const venta = r => Number(r['Venta Promedio (7 Días) (Q)']) || 0;
+  const stockOf = r => Number(r['Stock (Q)']) || 0;
+
+  const porMotivo = {};
+  MOTIVOS.forEach(m => porMotivo[m] = { n: 0, venta: 0 });
+  sel.forEach(r => {
+    const m = String(r['Tipo Motivo']).trim().toUpperCase();
+    porMotivo[m].n++;
+    porMotivo[m].venta += venta(r);
+  });
+
+  const porCanasta = { A: 0, B: 0, C: 0 };
+  sel.forEach(r => { const c = String(r['Canasta'] || '').trim(); if (c in porCanasta) porCanasta[c]++; });
+
+  const porResp = {};
+  sel.forEach(r => { const k = String(r['Responsable'] || 'Sin dato').trim(); porResp[k] = (porResp[k] || 0) + 1; });
+  const respOrden = Object.entries(porResp).sort((a, b) => b[1] - a[1]);
+
+  const topVenta = [...sel].sort((a, b) => venta(b) - venta(a)).slice(0, 10);
+  const ventaTotal = sel.reduce((s, r) => s + venta(r), 0);
+  const conVenta = sel.filter(r => venta(r) > 0).length;
+
+  const porSec = {};
+  sel.forEach(r => {
+    const o = porSec[seccionDe(r)] ??= { t: 0 }, m = String(r['Tipo Motivo']).trim().toUpperCase();
+    o.t++; o[m] = (o[m] || 0) + 1;
+  });
+  const filasSec = Object.keys(porSec).sort(ordenSeccion).map(k => `<tr><td>${esc(k)}</td>${MOTIVOS.map(m => `<td class="num">${num(porSec[k][m] || 0)}</td>`).join('')}<td class="num"><b>${num(porSec[k].t)}</b></td></tr>`).join('');
+
+  const fuera = {};
+  todos.forEach(r => { const m = String(r['Tipo Motivo']).trim().toUpperCase(); if (!MOTIVOS.includes(m)) fuera[m] = (fuera[m] || 0) + 1; });
+  const fueraTxt = Object.entries(fuera).sort((a, b) => b[1] - a[1]).map(([m, c]) => esc(m) + ' ' + num(c)).join(' · ');
+
+  const maxN = Math.max(1, ...MOTIVOS.map(m => porMotivo[m].n));
+  const filasMotivo = MOTIVOS.map(m => `
+    <tr>
+      <td>${m}</td>
+      <td class="num">${num(porMotivo[m].n)}</td>
+      <td class="num">${pct(porMotivo[m].n)}</td>
+      <td class="num">${num(porMotivo[m].venta)}</td>
+      <td style="width:30%"><div class="bar" style="width:${(porMotivo[m].n / maxN * 100).toFixed(0)}%"></div></td>
+    </tr>`).join('');
+
+  $('analisis').innerHTML = `
+    <div class="sec-title">Análisis del archivo</div>
+    <div class="kpis">
+      <div class="kpi"><div class="v">${num(total)}</div><div class="l">Registros con motivo</div></div>
+      <div class="kpi"><div class="v">${num(n)}</div><div class="l">Productos en los 3 motivos</div></div>
+      <div class="kpi"><div class="v">${pct(n)}</div><div class="l">Tasa sobre registros</div></div>
+      <div class="kpi"><div class="v">${num(ventaTotal)}</div><div class="l">Venta prom. 7d sumada (Q)</div></div>
+      <div class="kpi"><div class="v">${num(conVenta)}</div><div class="l">Con venta en 7 días</div></div>
+    </div>
+    ${filtros ? `<p class="note" id="filtrosInf"><b>Filtros del informe:</b> ${esc(filtros)}</p>` : ''}
+    ${fueraTxt ? `<p class="note" id="fueraInf"><b>No se muestran (${num(total - n)}):</b> ${fueraTxt}</p>` : ''}
+    <div class="grid2">
+      <div>
+        <table class="mini">
+          <thead><tr><th>Motivo</th><th class="num">Productos</th><th class="num">%</th><th class="num">Venta 7d (Q)</th><th></th></tr></thead>
+          <tbody>${filasMotivo}</tbody>
+        </table>
+        <p class="note">La venta 7d sumada indica cuánto venden, en promedio, los productos afectados: a mayor cifra, más impacto potencial.</p>
+        <table class="mini" style="margin-top:12px">
+          <thead><tr><th>Canasta</th><th class="num">Productos</th><th class="num">%</th></tr></thead>
+          <tbody>${['A', 'B', 'C'].map(c => `<tr><td>${c}</td><td class="num">${num(porCanasta[c])}</td><td class="num">${pct(porCanasta[c])}</td></tr>`).join('')}</tbody>
+        </table>
+        <table class="mini" style="margin-top:12px">
+          <thead><tr><th>Responsable</th><th class="num">Productos</th></tr></thead>
+          <tbody>${respOrden.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${num(v)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div>
+        <table class="mini">
+          <thead><tr><th>Top 10 por venta 7d</th><th>Motivo</th><th class="num">Stock (Q)</th><th class="num">Venta 7d</th></tr></thead>
+          <tbody>${topVenta.map(r => `<tr>
+            <td>${esc(r['Item'] || '')}<div style="color:var(--muted);font-size:12px">SAP ${esc(r['Item SKU'] ?? '')}</div></td>
+            <td>${esc(String(r['Tipo Motivo']).trim())}</td>
+            <td class="num">${num(stockOf(r))}</td>
+            <td class="num">${num(venta(r))}</td></tr>`).join('') || '<tr><td colspan="4">Sin datos</td></tr>'}</tbody>
+        </table>
+        <table class="mini" id="tablaSec" style="margin-top:12px">
+          <thead><tr><th>Sección</th><th class="num">Bodega</th><th class="num">Fantasma</th><th class="num">Negativo</th><th class="num">Total</th></tr></thead>
+          <tbody>${filasSec}</tbody>
+        </table>
+      </div>
+    </div>`;
+  $('analisis').classList.add('show');
+}
+
+function visibles() {
+  return items.map((it, i) => ({ it, i })).filter(({ it }) => {
+    if (state.motivo && it.motivo !== state.motivo) return false;
+    if (state.seccion && it.seccion !== state.seccion) return false;
+    if (state.canasta && it.canasta !== state.canasta) return false;
+    if (state.search) {
+      const txt = (it.producto + ' ' + it.sku + ' ' + it.marca).toLowerCase();
+      if (!txt.includes(state.search)) return false;
+    }
+    return true;
+  });
+}
+
+function fmt(n) { return n == null || isNaN(n) ? '' : Math.round(n).toLocaleString('es-CL'); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function render() {
+  const lista = visibles();
+  const tb = $('tbody');
+  const cuenta = {};
+  lista.forEach(({ it }) => cuenta[it.seccion] = (cuenta[it.seccion] || 0) + 1);
+  tb.innerHTML = lista.map(({ it, i }, n) => (n && lista[n - 1].it.seccion === it.seccion ? '' : `
+    <tr class="secc"><td colspan="9">${esc(it.seccion)}<span>${cuenta[it.seccion]} ${cuenta[it.seccion] === 1 ? 'producto' : 'productos'}</span></td></tr>`) + `
+    <tr class="${it.checked ? 'done' : ''}" data-i="${i}">
+      <td class="num">${n + 1}</td>
+      <td class="center"><input type="checkbox" class="chk" ${it.checked ? 'checked' : ''}></td>
+      <td class="center">${esc(it.canasta)}</td>
+      <td>${esc(it.producto)}<div style="color:var(--muted);font-size:11px">${esc(it.marca)}</div></td>
+      <td style="white-space:nowrap;font-weight:600">${esc(it.sku)}</td>
+      <td>${esc(it.motivo)}</td>
+      <td class="num">${fmt(it.stock)}</td>
+      <td class="num">${fmt(it.venta)}</td>
+      <td><textarea class="obs" rows="1">${esc(it.obs)}</textarea></td>
+    </tr>`).join('');
+
+  const hechos = items.filter(x => x.checked).length;
+  $('counts').innerHTML = `Mostrando <b>${lista.length}</b> de ${items.length} · Revisados <b>${hechos}</b>`;
+}
+
+$('tbody').addEventListener('change', e => {
+  if (!e.target.classList.contains('chk')) return;
+  const tr = e.target.closest('tr');
+  const it = items[+tr.dataset.i];
+  it.checked = e.target.checked;
+  tr.classList.toggle('done', it.checked);
+  $('counts').innerHTML = `Mostrando <b>${visibles().length}</b> de ${items.length} · Revisados <b>${items.filter(x => x.checked).length}</b>`;
+});
+$('tbody').addEventListener('input', e => {
+  if (!e.target.classList.contains('obs')) return;
+  items[+e.target.closest('tr').dataset.i].obs = e.target.value;
+});
+
+function exportarCsv() {
+  if (!items.length) return;
+  const cab = ['Código SAP', 'Producto', 'Marca', 'Sección', 'Canasta', 'Motivo', 'Stock (Q)', 'Venta prom. 7d (Q)', 'Revisado', 'Observaciones'];
+  const filas = items.map(it => [it.sku, it.producto, it.marca, it.seccion, it.canasta, it.motivo, it.stock ?? '', it.venta ?? '', it.checked ? 'SI' : 'NO', it.obs]);
+  const csv = [cab, ...filas].map(f => f.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'revision_quiebres.csv';
+  a.click();
+}
+</script>
+</body>
+</html>

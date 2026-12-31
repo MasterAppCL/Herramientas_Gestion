@@ -1,0 +1,10 @@
+# Informes reales del local: no se suben
+*.xls
+*.XLS
+*.xlsx
+*.XLSX
+*.csv
+*.CSV
+*.tsv
+*.txt
+__pycache__/

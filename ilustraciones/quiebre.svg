@@ -1,0 +1,25 @@
+<svg viewBox="0 0 360 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<rect width="360" height="240" fill="#ffe3d6"/>
+<rect x="24" y="0" width="312" height="240" fill="#fff6f0"/>
+<rect x="24" width="8" height="240" fill="#e9c9ba"/><rect x="328" width="8" height="240" fill="#e9c9ba"/>
+<g>
+<rect x="46" y="24" width="40" height="72" rx="4" fill="#f2a900"/><rect x="46" y="44" width="40" height="24" fill="#fff3c9"/>
+<rect x="92" y="24" width="40" height="72" rx="4" fill="#f2a900"/><rect x="92" y="44" width="40" height="24" fill="#fff3c9"/>
+<path d="M160 20h12v18q10 6 10 18v40h-32V56q0-12 10-18z" fill="#2f6f4f"/><rect x="150" y="62" width="32" height="20" fill="#eaf5dc"/>
+<path d="M198 20h12v18q10 6 10 18v40h-32V56q0-12 10-18z" fill="#2f6f4f"/><rect x="188" y="62" width="32" height="20" fill="#eaf5dc"/>
+<rect x="240" y="44" width="34" height="52" rx="6" fill="#1b5f9e"/><rect x="240" y="58" width="34" height="18" fill="#d7ecfb"/>
+<rect x="280" y="44" width="34" height="52" rx="6" fill="#1b5f9e"/><rect x="280" y="58" width="34" height="18" fill="#d7ecfb"/>
+</g>
+<rect x="24" y="96" width="312" height="18" fill="#c8102e"/><rect x="24" y="114" width="312" height="7" fill="#e9c9ba"/>
+<g fill="#fff"><rect x="70" y="99" width="36" height="12" rx="2"/><rect x="167" y="99" width="36" height="12" rx="2"/><rect x="259" y="99" width="36" height="12" rx="2"/></g>
+<g>
+<rect x="46" y="146" width="56" height="56" rx="4" fill="#7a3e9d"/><circle cx="74" cy="174" r="15" fill="#f1dcff"/>
+<rect x="110" y="146" width="56" height="56" rx="4" fill="#7a3e9d"/><circle cx="138" cy="174" r="15" fill="#f1dcff"/>
+<rect x="254" y="146" width="56" height="56" rx="4" fill="#7a3e9d"/><circle cx="282" cy="174" r="15" fill="#f1dcff"/>
+</g>
+<rect class="hueco" x="183" y="147" width="54" height="54" rx="4" fill="#fff" stroke="#c8102e" stroke-width="3" stroke-dasharray="7 6"/>
+<text class="hueco" x="210" y="185" text-anchor="middle" font-size="32" font-weight="800" fill="#c8102e" font-family="system-ui,sans-serif">?</text>
+<g class="repone"><rect x="182" y="146" width="56" height="56" rx="4" fill="#7a3e9d"/><circle cx="210" cy="174" r="15" fill="#f1dcff"/><path d="M202 174l6 7 11-13" fill="none" stroke="#1e8e4e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="24" y="202" width="312" height="18" fill="#c8102e"/><rect x="24" y="220" width="312" height="7" fill="#e9c9ba"/>
+<g fill="#fff"><rect x="88" y="205" width="36" height="12" rx="2"/><rect x="192" y="205" width="36" height="12" rx="2"/><rect x="264" y="205" width="36" height="12" rx="2"/></g>
+</svg>

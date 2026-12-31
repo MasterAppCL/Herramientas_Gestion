@@ -1,0 +1,16 @@
+[
+  {
+    "id": "revision-quiebre-iosa",
+    "nombre": "Revisión quiebre IOSA",
+    "descripcion": "Extrae el informe de IOSA del día anterior y arrástralo a la aplicación para revisar stock en bodega, fantasma y negativo.",
+    "archivo": "herramientas/revision_quiebre_iosa.html",
+    "dibujo": "quiebre.svg"
+  },
+  {
+    "id": "programa-semanal-pedidos",
+    "nombre": "Programa semanal de pedidos",
+    "descripcion": "Herramienta para ordenar los pedidos generados. El informe se extrae de la trx ME80FN.",
+    "archivo": "herramientas/programa_semanal_pedidos.html",
+    "dibujo": "semana.svg"
+  }
+]

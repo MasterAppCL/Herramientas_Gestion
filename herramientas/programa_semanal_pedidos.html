@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programa semanal de pedidos</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1d2330;--muted:#6b7385;--line:#e4e7ee;--brand:#c8102e;--ok:#1e8e4e;--warn:#b7791f;--pend:#7d8699}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--brand);color:#fff;padding:20px 24px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hdr-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hbtn{font:inherit;font-size:14px;padding:7px 12px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.hbtn:hover{background:rgba(255,255,255,.26)}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;opacity:.92;font-size:14px}
+main{max-width:1200px;margin:0 auto;padding:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+select,input[type=search]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input[type=search]{min-width:230px}
+.btn{font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;color:var(--ink)}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.day.hoy{border:2px solid var(--brand)}
+.day-h{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 16px;background:#fafbfc;border-bottom:1px solid var(--line)}
+.day-h h2{margin:0;font-size:17px;text-transform:capitalize}
+.tag{font-size:12px;background:var(--brand);color:#fff;border-radius:6px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.muted{color:var(--muted);font-size:13px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);background:#fff;white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sub td{background:#f1f3f7;font-size:13px;font-weight:700;color:var(--ink)}
+.badge{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-ok{background:#e3f5ea;color:var(--ok)}
+.b-warn{background:#fdf3dc;color:var(--warn)}
+.b-pend{background:#eef0f4;color:var(--pend)}
+.um{color:var(--muted);font-size:12px;margin-left:4px}
+.dif{color:var(--brand);font-weight:600}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:16px}
+.cal-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.cal-day{font:inherit;text-align:left;background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;min-height:120px;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.cal-day.has{background:#fff;border-color:#c9d3e6}
+.cal-day.hoy{border:2px solid var(--brand)}
+.cal-day.sel{box-shadow:0 0 0 2px var(--ink)}
+.cal-num{display:flex;justify-content:space-between;align-items:baseline}
+.cal-num span{font-size:12px;color:var(--muted);text-transform:uppercase}
+.cal-num b{font-size:22px}
+.cal-tot{font-size:13px;font-weight:600}
+.cal-prov{font-size:12px;color:var(--muted)}
+@media (max-width:760px){.cal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@page{size:landscape;margin:10mm}
+@media print{
+  body{background:#fff}
+  header{background:#fff;color:#000;border-bottom:2px solid #000}
+  header h1{font-size:18px}
+  .controls,.hdr-actions,footer,.kpis,#days,.cal,.pivot{display:none !important}
+  .print-table .pivot{display:block !important}
+  .print-table .pivot .day{border:1px solid #999}
+  .print-table .dcol{border-left:1px solid #999}
+  .print-table th,.print-table td{padding:5px 8px;font-size:12px}
+  .print-table td.dcol{font-size:15px}
+  .print-cal .cal{display:block !important;border:none;padding:0}
+  .print-cal .cal-h .btn{display:none}
+  .print-cal .cal-day{min-height:95px}
+}
+td.ctr,th.ctr{text-align:center}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:16px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Programa semanal de pedidos</h1>
+    <p id="sub">Cargando…</p>
+  </div>
+  <div class="hdr-actions">
+    <label class="hbtn">Cargar archivo<input type="file" id="file" accept=".XLS,.xls,.txt,.tsv,.csv" hidden></label>
+    <button class="hbtn" id="clearBtn" type="button">Limpiar</button>
+    <button class="hbtn" id="printTableBtn" type="button">Imprimir tabla</button>
+    <button class="hbtn" id="printCalBtn" type="button">Imprimir calendario</button>
+  </div>
+</header>
+<main>
+  <section class="cal" id="cal"></section>
+  <section class="pivot" id="pivot"></section>
+  <section class="kpis" id="kpis"></section>
+  <section class="controls">
+    <div id="dayChips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    <select id="provSel" aria-label="Proveedor"><option value="">Todos los proveedores</option></select>
+    <input type="search" id="buscar" placeholder="Buscar producto o documento">
+    <button class="btn" id="copyBtn" type="button">Copiar tabla</button>
+  </section>
+  <div id="days"></div>
+</main>
+<footer>Todo se procesa en tu navegador: el archivo no se envía a ningún servidor.</footer>
+
+<script>
+
+const PROV_NAMES = {'79984240':'Super Pollo','83614800':'Ariztía','N793':'N793 · congelado'};
+let ROWS = [];
+let DAY_FILTER = 'ALL';
+let FILE_ISO = '';
+let FILE_TXT = '';
+
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function num(s){s=(s||'').trim();if(!s)return 0;return parseFloat(s.replace(/\./g,'').replace(',','.'))||0;}
+function nf(n){return Number(n).toLocaleString('es-CL',{maximumFractionDigits:2});}
+function isoDate(s){const m=/(\d{2})\.(\d{2})\.(\d{4})/.exec(s||'');return m?`${m[3]}-${m[2]}-${m[1]}`:'';}
+function dayLabel(iso,long){
+  const [y,m,d]=iso.split('-').map(Number);
+  const dt=new Date(y,m-1,d);
+  return dt.toLocaleDateString('es-CL',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'});
+}
+function provLabel(c){return esc(PROV_NAMES[c]||('Proveedor '+c))+(PROV_NAMES[c]?` <span class="muted">· código ${esc(c)}</span>`:'');}
+
+function parse(text){
+  const lines=text.replace(/\r/g,'').split('\n');
+  const top=lines.slice(0,3).join(' ');
+  const dm=/\d{2}\.\d{2}\.\d{4}/.exec(top);
+  FILE_TXT=dm?dm[0]:'';
+  FILE_ISO=isoDate(FILE_TXT);
+  const hIdx=lines.findIndex(l=>/Doc\.compr\./.test(l));
+  if(hIdx<0)return [];
+  const head=lines[hIdx].split('\t').map(x=>x.trim()).filter(x=>x!=='');
+  const col=n=>head.indexOf(n);
+  const C={doc:col('Doc.compr.'),ce:col('Ce.'),pos:col('Pos.'),prov:col('Proveedor'),art:col('Artículo'),
+           texto:col('Texto breve'),ump:col('UMP'),rep:col('CtdReparto'),entr:col('Ctd.entr.'),
+           sal:col('Salida'),em:col('Ctd.EM'),fped:col('Fe.pedido'),fent:col('Fe.entrega')};
+  if(Object.values(C).some(v=>v<0))return [];
+  const out=[];
+  for(const l of lines.slice(hIdx+1)){
+    const c=l.split('\t').map(x=>x.trim()).filter(x=>x!=='');
+    if(c.length!==head.length||!/^\d+$/.test(c[C.doc]))continue;
+    out.push({
+      doc:c[C.doc], ce:c[C.ce], pos:c[C.pos], prov:c[C.prov], art:c[C.art], texto:c[C.texto], ump:c[C.ump],
+      rep:num(c[C.rep]), entr:num(c[C.entr]), sal:num(c[C.sal]), em:num(c[C.em]),
+      fpedTxt:c[C.fped], fentTxt:c[C.fent], fped:isoDate(c[C.fped]), fent:isoDate(c[C.fent])
+    });
+  }
+  out.sort((a,b)=>a.fent.localeCompare(b.fent)||a.prov.localeCompare(b.prov)||a.texto.localeCompare(b.texto));
+  return out;
+}
+
+function filtered(){
+  const prov=document.getElementById('provSel').value;
+  const term=document.getElementById('buscar').value.trim().toLowerCase();
+  return ROWS.filter(r=>
+    (DAY_FILTER==='ALL'||r.fent===DAY_FILTER) &&
+    (!prov||r.prov===prov) &&
+    (!term||(r.texto+' '+r.art+' '+r.doc).toLowerCase().includes(term)));
+}
+
+function renderChips(){
+  const days=[...new Set(ROWS.map(r=>r.fent))].filter(Boolean).sort();
+  let h=`<button class="chip ${DAY_FILTER==='ALL'?'on':''}" data-d="ALL">Toda la semana (${ROWS.length})</button>`;
+  for(const d of days){
+    const n=ROWS.filter(r=>r.fent===d).length;
+    h+=`<button class="chip ${DAY_FILTER===d?'on':''}" data-d="${esc(d)}">${esc(dayLabel(d,false))} (${n})</button>`;
+  }
+  const box=document.getElementById('dayChips');
+  box.innerHTML=h;
+  box.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{DAY_FILTER=b.dataset.d;render();});
+}
+
+function renderKpis(rows){
+  const docs=new Set(rows.map(r=>r.doc)).size;
+  const kg=rows.filter(r=>r.ump==='KG').reduce((a,r)=>a+r.rep,0);
+  const cs=rows.filter(r=>r.ump==='CS').reduce((a,r)=>a+r.rep,0);
+  const entr=rows.filter(r=>r.entr>0).length;
+  const em=rows.filter(r=>r.em>0).length;
+  const cards=[
+    [docs,'Documentos'],
+    [rows.length,'Líneas'],
+    [nf(kg)+' kg','Kg a repartir'],
+    [nf(cs),'Unidades CS a repartir'],
+    [entr,'Líneas con entrada registrada'],
+    [em,'Líneas con Ctd. EM']
+  ];
+  document.getElementById('kpis').innerHTML=cards.map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+
+function rowHtml(r){
+  const st=r.entr>0?'<span class="badge b-ok">Entrada registrada</span>'
+        :r.em>0?'<span class="badge b-warn">Con Ctd. EM</span>'
+        :'<span class="badge b-pend">Sin movimiento</span>';
+  const emTxt=r.em>0?`${nf(r.em)} <span class="dif">dif. ${nf(r.rep-r.em)}</span>`:'—';
+  return `<tr>
+    <td>${esc(r.texto)}<div class="muted">${esc(r.art)}</div></td>
+    <td>${esc(r.doc)}</td>
+    <td>${esc(r.pos)}</td>
+    <td>${esc(r.fpedTxt)}</td>
+    <td class="num">${nf(r.rep)}<span class="um">${esc(r.ump)}</span></td>
+    <td class="num">${nf(r.entr)}</td>
+    <td class="num">${nf(r.sal)}</td>
+    <td class="num">${emTxt}</td>
+    <td>${st}</td>
+  </tr>`;
+}
+
+function renderDays(rows){
+  const box=document.getElementById('days');
+  if(!rows.length){
+    box.innerHTML='<div class="day"><div class="empty">No hay líneas con estos filtros.</div></div>';
+    return;
+  }
+  const days=[...new Set(rows.map(r=>r.fent))].sort();
+  let h='';
+  for(const d of days){
+    const dr=rows.filter(r=>r.fent===d);
+    const hoy=FILE_ISO&&d===FILE_ISO;
+    const docs=new Set(dr.map(r=>r.doc)).size;
+    const kg=dr.filter(r=>r.ump==='KG').reduce((a,r)=>a+r.rep,0);
+    const cs=dr.filter(r=>r.ump==='CS').reduce((a,r)=>a+r.rep,0);
+    const totals=`${docs} doc. · ${dr.length} líneas · ${nf(kg)} kg${cs?` · ${nf(cs)} CS`:''}`;
+    h+=`<section class="day ${hoy?'hoy':''}">
+      <div class="day-h">
+        <div>
+          <h2>${esc(dayLabel(d,true))}${hoy?'<span class="tag">Hoy</span>':''}</h2>
+          <div class="muted">Entrega ${esc(dr[0].fentTxt)}</div>
+        </div>
+        <div class="muted">${totals}</div>
+      </div>
+      <div class="wrap"><table>
+        <thead><tr>
+          <th>Producto</th><th>Doc.</th><th>Pos.</th><th>Pedido</th>
+          <th class="num">Reparto</th><th class="num">Entrada</th><th class="num">Salida</th><th class="num">Ctd. EM</th><th>Estado</th>
+        </tr></thead>
+        <tbody>`;
+    const provs=[...new Set(dr.map(r=>r.prov))].sort();
+    for(const p of provs){
+      h+=`<tr class="sub"><td colspan="9">${provLabel(p)}</td></tr>`;
+      for(const r of dr.filter(x=>x.prov===p))h+=rowHtml(r);
+    }
+    h+='</tbody></table></div></section>';
+  }
+  box.innerHTML=h;
+}
+
+let CAL_WEEK='';
+const DIA=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function toISO(dt){return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;}
+function addDays(iso,n){const [y,m,d]=iso.split('-').map(Number);return toISO(new Date(y,m-1,d+n));}
+function mondayOf(iso){const [y,m,d]=iso.split('-').map(Number);const dt=new Date(y,m-1,d);const dow=(dt.getDay()+6)%7;return addDays(iso,-dow);}
+
+function renderCalendar(){
+  const el=document.getElementById('cal');
+  if(!CAL_WEEK||!ROWS.length){el.innerHTML='';return;}
+  const prov=document.getElementById('provSel').value;
+  const term=document.getElementById('buscar').value.trim().toLowerCase();
+  const base=ROWS.filter(r=>(!prov||r.prov===prov)&&(!term||(r.texto+' '+r.art+' '+r.doc).toLowerCase().includes(term)));
+  const end=addDays(CAL_WEEK,6);
+  const [,m1,d1]=CAL_WEEK.split('-').map(Number);
+  const [y2,m2,d2]=end.split('-').map(Number);
+  const rangeTxt=`${d1} ${MES[m1-1]} – ${d2} ${MES[m2-1]} ${y2}`;
+  let cells='';
+  for(let i=0;i<7;i++){
+    const iso=addDays(CAL_WEEK,i);
+    const dr=base.filter(r=>r.fent===iso);
+    const docs=new Set(dr.map(r=>r.doc)).size;
+    const kg=dr.filter(r=>r.ump==='KG').reduce((a,r)=>a+r.rep,0);
+    const cs=dr.filter(r=>r.ump==='CS').reduce((a,r)=>a+r.rep,0);
+    const provs=[...new Set(dr.map(r=>r.prov))].map(p=>PROV_NAMES[p]||p);
+    const cls=['cal-day',dr.length?'has':'',iso===FILE_ISO?'hoy':'',DAY_FILTER===iso?'sel':''].join(' ');
+    const dd=Number(iso.split('-')[2]);
+    cells+=`<button type="button" class="${cls}" data-d="${iso}">
+      <div class="cal-num"><span>${DIA[i]}</span><b>${dd}</b></div>
+      ${dr.length?`<div class="cal-tot">${docs} doc. · ${nf(kg)} kg${cs?` · ${nf(cs)} CS`:''}</div><div class="cal-prov">${provs.map(esc).join(', ')}</div>`:'<div class="muted">Sin reparto</div>'}
+    </button>`;
+  }
+  el.innerHTML=`<div class="cal-h">
+      <button class="btn" type="button" id="calPrev">‹ Semana anterior</button>
+      <b>Semana del ${esc(rangeTxt)}</b>
+      <button class="btn" type="button" id="calNext">Semana siguiente ›</button>
+    </div>
+    <div class="cal-grid">${cells}</div>`;
+  el.querySelectorAll('.cal-day').forEach(b=>b.onclick=()=>{
+    DAY_FILTER=DAY_FILTER===b.dataset.d?'ALL':b.dataset.d;
+    render();
+  });
+  document.getElementById('calPrev').onclick=()=>{CAL_WEEK=addDays(CAL_WEEK,-7);renderCalendar();};
+  document.getElementById('calNext').onclick=()=>{CAL_WEEK=addDays(CAL_WEEK,7);renderCalendar();};
+}
+
+let PIVOT_DATA=null;
+function pivotCopy(){
+  if(!PIVOT_DATA)return;
+  const {dates,items}=PIVOT_DATA;
+  const hdr=['Proveedor','Código SAP','Producto','UMP',...dates.map(d=>dayLabel(d,false)),'Total'];
+  const body=items.map(it=>[PROV_NAMES[it.prov]||it.prov,it.art,it.texto,it.ump,...dates.map(d=>it.vals[d]!==undefined?nf(it.vals[d]):''),nf(it.tot)]);
+  const tsv=[hdr,...body].map(r=>r.join('\t')).join('\n');
+  const html=`<table border="1" style="border-collapse:collapse"><thead><tr>${hdr.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const btn=document.getElementById('copyBtn');
+  const done=()=>{btn.textContent='¡Copiado!';setTimeout(()=>btn.textContent='Copiar tabla',1500);};
+  const fallback=()=>{
+    const ta=document.createElement('textarea');ta.value=tsv;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();done();
+  };
+  if(navigator.clipboard&&window.ClipboardItem){
+    navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([tsv],{type:'text/plain'})})])
+      .then(done).catch(()=>navigator.clipboard.writeText(tsv).then(done).catch(fallback));
+  }else if(navigator.clipboard){
+    navigator.clipboard.writeText(tsv).then(done).catch(fallback);
+  }else fallback();
+}
+
+function renderPivot(){
+  const el=document.getElementById('pivot');
+  const prov=document.getElementById('provSel').value;
+  const term=document.getElementById('buscar').value.trim().toLowerCase();
+  const base=ROWS.filter(r=>(!prov||r.prov===prov)&&(!term||(r.texto+' '+r.art+' '+r.doc).toLowerCase().includes(term)));
+  if(!base.length){el.innerHTML='';return;}
+  const dates=[...new Set(base.map(r=>r.fent))].sort();
+  const map=new Map();
+  for(const r of base){
+    const k=r.prov+'|'+r.art+'|'+r.texto+'|'+r.ump;
+    if(!map.has(k))map.set(k,{prov:r.prov,art:r.art,texto:r.texto,ump:r.ump,vals:{},tot:0});
+    const o=map.get(k);
+    o.vals[r.fent]=(o.vals[r.fent]||0)+r.rep;
+    o.tot+=r.rep;
+  }
+  const items=[...map.values()].sort((a,b)=>a.prov.localeCompare(b.prov)||a.texto.localeCompare(b.texto));
+  PIVOT_DATA={dates,items};
+  const head=dates.map(d=>`<th class="ctr dcol">${esc(dayLabel(d,false))}</th>`).join('');
+  const body=items.map(it=>`<tr>
+      <td>${esc(it.texto)}<div class="muted">SAP ${esc(it.art)} · ${esc(PROV_NAMES[it.prov]||('Proveedor '+it.prov))}</div></td>
+      <td class="ctr">${esc(it.ump)}</td>
+      ${dates.map(d=>`<td class="ctr dcol">${it.vals[d]!==undefined?nf(it.vals[d]):'<span class="muted">·</span>'}</td>`).join('')}
+      <td class="ctr dcol"><b>${nf(it.tot)}</b></td>
+    </tr>`).join('');
+  el.innerHTML=`<div class="day">
+    <div class="day-h"><div><h2>Tabla por fecha de entrega</h2><div class="muted">Cantidad a repartir por producto (respeta proveedor y buscador)</div></div></div>
+    <div class="wrap"><table>
+      <thead><tr><th>Producto</th><th class="ctr">UMP</th>${head}<th class="ctr dcol">Total</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function render(){
+  const rows=filtered();
+  renderCalendar();
+  renderPivot();
+  renderChips();
+  renderKpis(rows);
+  renderDays(rows);
+}
+
+function loadText(text){
+  ROWS=parse(text);
+  DAY_FILTER='ALL';
+  if(!ROWS.length){
+    document.getElementById('sub').textContent='No encontré líneas de reparto en ese archivo.';
+    document.getElementById('kpis').innerHTML='';
+    document.getElementById('dayChips').innerHTML='';
+    document.getElementById('days').innerHTML='<div class="day"><div class="empty">Revisa que sea el reporte de repartos (con la columna "Doc.compr.").</div></div>';
+    return;
+  }
+  const centro=ROWS[0].ce;
+  document.getElementById('sub').textContent=`Centro ${centro}${FILE_TXT?' · archivo del '+FILE_TXT:''}`;
+  const sel=document.getElementById('provSel');
+  const provs=[...new Set(ROWS.map(r=>r.prov))].sort();
+  sel.innerHTML='<option value="">Todos los proveedores</option>'+provs.map(p=>`<option value="${esc(p)}">${esc(PROV_NAMES[p]||('Proveedor '+p))}</option>`).join('');
+  sel.value='';
+  document.getElementById('buscar').value='';
+  CAL_WEEK=mondayOf(FILE_ISO||ROWS[0].fent);
+  render();
+}
+
+function clearData(){
+  ROWS=[];
+  DAY_FILTER='ALL';
+  FILE_ISO='';
+  FILE_TXT='';
+  CAL_WEEK='';
+  PIVOT_DATA=null;
+  document.getElementById('sub').textContent='Sin archivo cargado';
+  document.getElementById('provSel').innerHTML='<option value="">Todos los proveedores</option>';
+  document.getElementById('provSel').value='';
+  document.getElementById('buscar').value='';
+  document.getElementById('kpis').innerHTML='';
+  document.getElementById('dayChips').innerHTML='';
+  document.getElementById('cal').innerHTML='';
+  document.getElementById('pivot').innerHTML='';
+  document.getElementById('days').innerHTML='<div class="day"><div class="empty">Carga el informe extraído de la trx ME80FN para ver el programa.</div></div>';
+}
+
+function decodeBytes(buf){
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf);}
+  catch(_){return new TextDecoder('windows-1252').decode(buf);}
+}
+
+document.getElementById('provSel').addEventListener('change',render);
+document.getElementById('buscar').addEventListener('input',render);
+function printMode(mode){
+  document.body.classList.add(mode);
+  const done=()=>{document.body.classList.remove(mode);window.removeEventListener('afterprint',done);};
+  window.addEventListener('afterprint',done);
+  window.print();
+}
+document.getElementById('printTableBtn').addEventListener('click',()=>printMode('print-table'));
+document.getElementById('printCalBtn').addEventListener('click',()=>printMode('print-cal'));
+document.getElementById('copyBtn').addEventListener('click',pivotCopy);
+document.getElementById('clearBtn').addEventListener('click',clearData);
+document.getElementById('file').addEventListener('change',e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+  const fr=new FileReader();
+  fr.onload=()=>loadText(decodeBytes(fr.result));
+  fr.readAsArrayBuffer(f);
+  e.target.value='';
+});
+
+clearData();
+</script>
+</body>
+</html>
